@@ -1,0 +1,5 @@
+# Copy to voices.yaml. WAV paths are relative to the registry file.
+female_soft_01:
+  ref_wav: references/female_soft_01.wav
+  ref_text: 请替换为录音的准确逐字稿
+  description: 中文耳语干声

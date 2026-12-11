@@ -1,0 +1,9 @@
+# GPU runtime and model dependencies come from the pinned CosyVoice requirements,
+# installed with this file in the same .venv. See README.md.
+fastapi==0.115.6
+uvicorn==0.30.0
+pydantic>=2,<3
+python-dotenv>=1,<2
+PyYAML>=6,<7
+soundfile>=0.12,<1
+numpy>=1.26,<2

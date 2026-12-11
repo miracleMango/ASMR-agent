@@ -90,11 +90,41 @@ planner:
 whisper:
   timeout_s: 60
   retries: 3
+  retry_initial_delay_s: 1
   trim_db_below_peak: 45
   trim_padding_s: 0.05
   highpass_hz: 80
   deesser:
     frequency_hz_range: [5000, 9000]
+    filter_order: 2
+    threshold_dbfs: -25
+    ratio: 3
+    attack_ms: 2
+    release_ms: 60
+  fixture:
+    wav: tests/fixtures/t3_audio/room_loop.wav
+    chars_per_second: 3.5
+  server:
+    port: 50000
+    model: CosyVoice2-0.5B
+    model_repo: FunAudioLLM/CosyVoice2-0.5B
+    model_revision: eec1ae6c79877dbd9379285cf8789c9e0879293d
+    upstream_revision: ace7c47f41bbd303aa6bf1ea80e6f9fbd595cd40
+    upstream_path: CosyVoice
+    model_path: CosyVoice/pretrained_models/CosyVoice2-0.5B
+    voices_path: voices.yaml
+    reference_duration_s_range: [10, 20]
+    reference_min_sample_rate: 16000
+    default_mode: zero_shot
+    instruction: 用耳语、气声轻轻地说
+  bakeoff:
+    output_dir: _tts_bakeoff
+    texts:
+      - 今天辛苦啦……闭上眼睛，听听窗外的雨声。
+      - 慢慢地吸气……再慢慢地呼气……
+      - 我就在你耳边，哪儿也不去。
+      - 嘘……别说话，好好休息一下。
+      - 这一页我们翻得慢一点，好吗？
 
 library:
   queries_per_category_range: [3, 5]
