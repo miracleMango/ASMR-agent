@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asmr-agent"
+version = "0.1.0"
+description = "ASMR score and binaural audio generation pipeline"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2,<3",
+    "numpy",
+    "scipy",
+    "soundfile",
+    "soxr",
+    "librosa",
+    "pedalboard",
+    "pyloudnorm",
+    "sofar",
+    "transformers",
+    "torch",
+    "pandas",
+    "pyarrow",
+    "typer",
+    "python-dotenv",
+    "openai",
+    "httpx",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+sharpness = ["mosqito"]
+
+[tool.setuptools.packages.find]
+include = ["asmr_agent*"]
+namespaces = false
+
+[tool.setuptools.data-files]
+"share/asmr-agent" = ["config.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,164 @@
+paths:
+  cache_dir: cache
+  runs_dir: runs
+  library_dir: library
+  hrtf_dir: hrtf
+
+audio:
+  sample_rate: 48000
+  dtype: float32
+  sample_range: [-1, 1]
+  source_channels: 1
+  output_channels: 2
+  left_channel_index: 0
+  wav_subtype: PCM_24
+  resampling_quality: high
+  asset_rms_dbfs: -20
+  asset_active_db_below_peak: 40
+
+random:
+  # SHA-256 摘要前 8 个十六进制字符构成子种子。
+  child_seed_hex_digits: 8
+
+score:
+  schema_version: "1.0"
+  id_pattern: '^[a-z0-9_]+$'
+  meta:
+    version: 1
+    seed: 42
+    duration_s: 120
+    duration_s_range: [20, 600]
+    target_lufs: -26
+    target_lufs_range: [-35, -16]
+    language: zh
+  track:
+    count_range: [1, 12]
+    min_events: 1
+    gain_db: 0
+    gain_db_range: [-40, 6]
+    reverb_send: 0
+    reverb_send_range: [0, 1]
+    eq:
+      highpass_hz_range: [20, 1000]
+      lowpass_hz_range: [2000, 20000]
+      shelf_db: 0
+      shelf_db_range: [-12, 6]
+  event:
+    gain_db: 0
+    gain_db_range: [-30, 6]
+    fade_s: 0.02
+    min_fade_s: 0.005
+  spatial:
+    azimuth_deg: 0
+    azimuth_deg_range: [-180, 180]
+    elevation_deg: 0
+    elevation_deg_range: [-45, 90]
+    distance_m: 1.0
+    distance_m_range: [0.05, 10]
+  whisper:
+    speed: 0.9
+    speed_range: [0.7, 1.2]
+  trigger:
+    density_hz_range: [0, 4]  # 左端点不包含
+    rhythm: jittered
+    variation: 0.5
+    variation_range: [0, 1]
+  ambience:
+    mode: retrieve
+  mix:
+    limiter_db: -1.0
+    limiter_db_range: [-3, 0]
+    ducking_depth_db_range: [0, 12]
+
+planner:
+  model: deepseek-chat
+  temperature: 0.7
+  max_tokens: 8000
+  max_attempts: 3
+  lint:
+    whisper_max_chars_per_second: 3.5
+    whisper_distance_m_range: [0.05, 0.6]
+    ambience_min_distance_m: 1.5
+    max_active_trigger_tracks: 2
+    ambience_only_intro_s: 3
+    whisper_max_duration_ratio: 0.6
+
+whisper:
+  timeout_s: 60
+  retries: 3
+  trim_db_below_peak: 45
+  trim_padding_s: 0.05
+  highpass_hz: 80
+  deesser:
+    frequency_hz_range: [5000, 9000]
+
+library:
+  queries_per_category_range: [3, 5]
+  oneshot_duration_s_range: [0.2, 3]
+  clips_per_category_range: [10, 30]
+  approximate_clip_count_range: [300, 500]
+  clap_model: laion/clap-htsat-unfused
+
+trigger:
+  retrieval_count: 8
+  min_category_matches: 3
+  jitter_interval_multiplier_range: [0.7, 1.3]
+  cluster_onsets_range: [2, 4]
+  cluster_interval_s_range: [0.15, 0.4]
+  cluster_density_divisor: 3
+  pitch_variation_semitones: 1
+  gain_variation_db: 2
+  trim_fade_out_s: 0.02
+
+ambience:
+  loop_crossfade_s: 2
+  decorrelation_max_delay_s: 0.02
+  rain: {}  # 由 T3 配置。
+
+layout:
+  whisper_gap_s: 0.3
+  max_duration_scale: 1.2
+
+render:
+  spatial:
+    hrtf: SADIE II KU100
+    block_samples: 1024
+    azimuth_turn_deg: 360
+  distance:
+    reference_m: 0.5
+    gain_db_range: [-20, 6]
+    nearfield_threshold_m: 0.3
+    nearfield_scaling_distance_m: 0.25
+    nearfield_shelf_hz: 200
+    nearfield_shelf_max_db: 6
+    nearfield_ild_max_db: 6
+    air_cutoff_hz_range: [4000, 20000]
+    air_absorption_per_m: 0.2
+  mixer:
+    high_shelf_hz: 6000
+    low_shelf_hz: 200
+    reverb:
+      room_size: 0.15
+      damping: 0.5
+    ducking:
+      attack_s: 0.05
+      release_s: 0.4
+      threshold_dbfs: -40
+
+features:
+  frame_s: 0.1
+  hop_s: 0.05
+  high_frequency_hz: 3000
+  onset_window_s: 1
+  active_min_dbfs: -60
+  active_mix_delta_db: 30
+  sharpness_enabled: false
+
+qa:
+  peak_tolerance_db: 0.1
+  loudness_tolerance_lu: 0.5
+  stem_difference_max_db: -60
+  click_local_rms_multiplier: 20
+  duration_tolerance_s: 0.05
+  cold_start_max_s: 180
+  parameter_edit_max_s: 10

@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "meta": {"id": "rain_night_001", "version": 1, "prompt": "雨夜，左耳轻声耳语哄睡，偶尔有翻书声",
+           "seed": 42, "duration_s": 120, "sample_rate": 48000, "target_lufs": -26, "language": "zh"},
+  "tracks": [
+    {"id": "amb_rain", "type": "ambience", "label": "窗外雨声",
+     "params": {"gain_db": -10, "eq": {"lowpass_hz": 9000}, "reverb_send": 0.0},
+     "events": [{"id": "a1", "start_s": 0, "end_s": 120,
+                 "source": {"query": "gentle rain on window", "mode": "retrieve"},
+                 "spatial": {"distance_m": 3.0}, "fade_in_s": 4, "fade_out_s": 6}]},
+    {"id": "wh_main", "type": "whisper", "label": "左耳耳语",
+     "params": {"gain_db": 0, "eq": {"highpass_hz": 80, "high_shelf_db": -2}, "reverb_send": 0.05},
+     "events": [
+       {"id": "w1", "start_s": 6, "end_s": 16,
+        "source": {"text": "今天辛苦啦……闭上眼睛，听听窗外的雨声。", "voice_id": "female_soft_01", "speed": 0.85},
+        "spatial": {"azimuth_deg": -80, "distance_m": 0.15}},
+       {"id": "w2", "start_s": 50, "end_s": 62,
+        "source": {"text": "慢慢地吸气……再慢慢地呼气……", "voice_id": "female_soft_01", "speed": 0.8},
+        "spatial": {"azimuth_deg": -60, "distance_m": 0.12}}]},
+    {"id": "tr_page", "type": "trigger", "label": "翻书声",
+     "params": {"gain_db": -6, "eq": {"lowpass_hz": 10000}},
+     "events": [{"id": "t1", "start_s": 22, "end_s": 40,
+                 "source": {"category": "page_turn", "query": "slow paper page turning",
+                            "density_hz": 0.3, "rhythm": "jittered", "variation": 0.4},
+                 "spatial": {"azimuth_deg": 30, "distance_m": 0.5,
+                             "motion": [{"t": 0, "az": 30}, {"t": 18, "az": 70, "dist": 0.35}]}}]}
+  ],
+  "mix": {"ducking": [{"target": "amb_rain", "by": "wh_main", "depth_db": 4}], "limiter_db": -1.0}
+}
