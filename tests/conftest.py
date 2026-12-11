@@ -76,3 +76,36 @@ def pink():
         return normalize_asset(np.fft.irfft(fft, n=size))
 
     return make_pink
+
+
+@pytest.fixture
+def t3_audio_path():
+    return Path(__file__).parent / "fixtures" / "t3_audio"
+
+
+@pytest.fixture
+def asset_library(tmp_path, t3_audio_path):
+    """Small synthetic WAV library with deterministic mock CLAP embeddings."""
+    import numpy as np
+    import pandas as pd
+    import soundfile as sf
+
+    from asmr_agent.render.audio import SAMPLE_RATE, WAV_SUBTYPE, load_mono, normalize_asset
+    from asmr_agent.tools.trigger.retrieve import AssetLibrary, EMBEDDINGS_FILE, INDEX_FIELDS, INDEX_FILE
+
+    root = tmp_path / "library"
+    root.mkdir()
+    rows = []
+    for source in sorted(t3_audio_path.glob("*.wav")):
+        is_loop = source.stem.endswith("loop")
+        audio = normalize_asset(load_mono(source))
+        sf.write(root / source.name, audio, SAMPLE_RATE, subtype=WAV_SUBTYPE)
+        rows.append(dict(
+            clip_id=source.stem, category="other" if is_loop else "tapping", tags=[source.stem],
+            duration_s=len(audio) / SAMPLE_RATE, kind="loop" if is_loop else "oneshot", source_url="",
+            freesound_id=0, author="fixture", license="CC0", file_path=source.name,
+        ))
+    pd.DataFrame(rows, columns=INDEX_FIELDS).to_parquet(root / INDEX_FILE, index=False)
+    embeddings = np.array([[1, 1], [1, 0], [0, 1], [-1, 0]], dtype=np.float32)
+    np.save(root / EMBEDDINGS_FILE, embeddings, allow_pickle=False)
+    return AssetLibrary(root, encode_text=lambda query: np.array([1, 0], dtype=np.float32))

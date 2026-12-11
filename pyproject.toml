@@ -36,6 +36,9 @@ sharpness = ["mosqito"]
 include = ["asmr_agent*"]
 namespaces = false
 
+[tool.setuptools.package-data]
+"asmr_agent.planner" = ["prompts/*.md", "prompts/*.json"]
+
 [tool.setuptools.data-files]
 "share/asmr-agent" = ["config.yaml"]
 

@@ -10,6 +10,7 @@ __pycache__/
 /dist/
 /cache/
 /runs/
+/library/.build/
 /library/**/*.wav
 /library/**/*.wave
 /library/**/*.mp3

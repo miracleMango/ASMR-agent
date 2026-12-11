@@ -72,9 +72,12 @@ score:
 
 planner:
   model: deepseek-chat
+  base_url: https://api.deepseek.com
   temperature: 0.7
   max_tokens: 8000
   max_attempts: 3
+  timeout_s: 120
+  fallback_voice_ids: [female_soft_01, male_soft_01]
   lint:
     whisper_max_chars_per_second: 3.5
     whisper_distance_m_range: [0.05, 0.6]
@@ -82,6 +85,7 @@ planner:
     max_active_trigger_tracks: 2
     ambience_only_intro_s: 3
     whisper_max_duration_ratio: 0.6
+    no_ambience_pattern: '(?:不需要|不使用|不要|不加|不放|不铺|没有|无需|无)(?:任何)?(?:背景(?:音效|声音|音|声)?|环境(?:音效|声音|音|声))(?=$|[\s，。！？、；,.!?;])'
 
 whisper:
   timeout_s: 60
@@ -97,7 +101,61 @@ library:
   oneshot_duration_s_range: [0.2, 3]
   clips_per_category_range: [10, 30]
   approximate_clip_count_range: [300, 500]
+  target_clips_per_category: 24
   clap_model: laion/clap-htsat-unfused
+  clap_batch_size: 4
+  clap_cpu_threads: 4
+  demo_queries_per_category: 2
+  demo_results_per_query: 3
+  queries:
+    tapping: [tapping, fingernail taps, gentle tapping, glass taps]
+    scratching: [scratching, fingernail scratch, surface scratch, scratch texture]
+    page_turn: [page turn, paper flip, book pages, page turning]
+    brushing: [soft brush, brush strokes, microphone brushing, paintbrush]
+    scissors: [scissors, scissor snip, cutting paper, haircut scissors]
+    crinkling: [paper crumple, plastic crinkle, foil crinkle, wrapper rustle]
+    liquid: [water pouring, water drops, rain ambience, stream loop]
+    wood: [wood knock, wood tap, wooden creak, wood scrape]
+    keyboard: [keyboard typing, mechanical keyboard, key press, spacebar]
+    ear_cleaning: [ear cleaning, ear rubbing, cotton swab, asmr ear, ear scratching]
+    mouth_sounds: [mouth sounds, tongue click, lip smack, mouth pop]
+    hair: [hair brushing, hair comb, hair rustle, hair combing]
+    fabric: [fabric rustle, cloth rub, fabric brushing, clothing movement]
+    other: [room tone, fireplace, ocean waves, zipper, bottle cap]
+  source_metadata:
+    scratching:
+      exclude_words: [dj, turntable, turntablism, vinyl]
+    ear_cleaning:
+      require_word_groups:
+        - [ear, cleaning]
+        - [ear, rubbing]
+        - [ear, scratching]
+        - [ear, brushing]
+        - [ear, massage]
+        - [cotton, swab]
+        - [cotton, bud]
+      max_clips_per_source: 8
+  freesound:
+    search_url: https://freesound.org/apiv2/search/
+    preview_hosts: [cdn.freesound.org, freesound.org, www.freesound.org]
+    page_size: 50
+    max_pages_per_query: 4
+    search_max_duration_s: 90
+    timeout_s: 30
+    attempts: 3
+    burst_requests: 60
+    burst_window_s: 60
+    sustained_requests: 2000
+    sustained_window_s: 86400
+    retry_wait_cap_s: 60
+  slicing:
+    max_clips_per_source: 3
+    onset_hop_samples: 480
+    pre_roll_s: 0.025
+    edge_fade_s: 0.005
+    min_loop_duration_s: 4
+    loop_tags: [loop, ambience, ambient, room-tone, soundscape, field-recording]
+    loop_word_groups: [[room, tone], [fireplace, fire], [fireplace, crackle], [fireplace, crackling]]
 
 trigger:
   retrieval_count: 8
@@ -114,7 +172,13 @@ ambience:
   loop_crossfade_s: 2
   decorrelation_max_delay_s: 0.02
   decorrelation_delay_s: 0.015
-  rain: {}  # 由 T3 配置。
+  rain:
+    band_hz: [250, 5500]
+    filter_order: 2
+    drop_rate_hz: 32
+    drop_duration_s_range: [0.008, 0.028]
+    drop_amplitude_over_bed_rms_range: [1.2, 3.8]
+    drop_decay_time_fraction: 0.2
 
 layout:
   whisper_gap_s: 0.3
