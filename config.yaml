@@ -12,7 +12,7 @@ audio:
   output_channels: 2
   left_channel_index: 0
   wav_subtype: PCM_24
-  resampling_quality: high
+  resampling_quality: HQ
   asset_rms_dbfs: -20
   asset_active_db_below_peak: 40
 
@@ -113,6 +113,7 @@ trigger:
 ambience:
   loop_crossfade_s: 2
   decorrelation_max_delay_s: 0.02
+  decorrelation_delay_s: 0.015
   rain: {}  # 由 T3 配置。
 
 layout:
@@ -124,6 +125,10 @@ render:
     hrtf: SADIE II KU100
     block_samples: 1024
     azimuth_turn_deg: 360
+    sofa_filename: D1_48K_24bit_256tap_FIR_SOFA.sofa
+    sofa_url: https://sofacoustics.org/data/database/sadie/D1_48K_24bit_256tap_FIR_SOFA.sofa
+    sofa_sha256: e6c72a84dd947b5ef75438ab96a9c2a32ed10f033472b9c4c11a49aff00a8a31
+    download_timeout_s: 60
   distance:
     reference_m: 0.5
     gain_db_range: [-20, 6]
@@ -137,6 +142,7 @@ render:
   mixer:
     high_shelf_hz: 6000
     low_shelf_hz: 200
+    mp3_quality: 2
     reverb:
       room_size: 0.15
       damping: 0.5
@@ -144,6 +150,22 @@ render:
       attack_s: 0.05
       release_s: 0.4
       threshold_dbfs: -40
+      full_duck_dbfs: -20
+    limiter:
+      lookahead_s: 0.005
+      attack_s: 0.0005
+      release_s: 0.06
+
+  demo:
+    duration_s: 20
+    end_padding_s: 0.1
+    far_distance_m: 3.0
+    near_distance_m: 0.12
+    side_azimuth_deg: 90
+    modulation_hz: 1.3
+    modulation_depth: 0.55
+    fade_in_s: 0.45
+    fade_out_s: 0.6
 
 features:
   frame_s: 0.1
