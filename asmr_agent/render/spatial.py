@@ -23,19 +23,23 @@ def sofa_azimuth(azimuth_deg: float) -> float:
 
 def block_positions(spatial: Spatial, samples: int, sample_rate: int) -> np.ndarray:
     """Resolve inherited axes and interpolate along the shortest azimuth path."""
+    return positions_at_times(spatial, np.arange(0, samples, BLOCK_SAMPLES) / sample_rate)
+
+
+def positions_at_times(spatial: Spatial, times_s: np.ndarray) -> np.ndarray:
+    """Sample the same motion curve for rendering or the parameter timeline."""
     coordinates = {0.0: (spatial.azimuth_deg, spatial.elevation_deg, spatial.distance_m)}
     for frame in spatial.motion_with_defaults():
         coordinates[frame.t] = (frame.az, frame.el, frame.dist)
     times = list(coordinates)
     azimuth, elevation, distance = np.asarray(list(coordinates.values())).T
-    block_times = np.arange(0, samples, BLOCK_SAMPLES) / sample_rate
     unwrapped = np.unwrap(azimuth, period=TURN_DEG)
     half_turn = TURN_DEG / 2
-    interpolated_azimuth = (np.interp(block_times, times, unwrapped) + half_turn) % TURN_DEG - half_turn
+    interpolated_azimuth = (np.interp(times_s, times, unwrapped) + half_turn) % TURN_DEG - half_turn
     return np.column_stack((
         interpolated_azimuth,
-        np.interp(block_times, times, elevation),
-        np.interp(block_times, times, distance),
+        np.interp(times_s, times, elevation),
+        np.interp(times_s, times, distance),
     ))
 
 

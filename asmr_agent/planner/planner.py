@@ -116,10 +116,13 @@ class Planner:
         duration_s: float = _META["duration_s"],
         seed: int = _META["seed"],
         context: PlannerContext | None = None,
+        *,
+        score_id: str | None = None,
     ) -> Score:
         started_at = perf_counter()
         # 提前分配 ID，使没有有效乐谱的尝试也能写入对应 run 目录。
-        meta = Meta(id=f"plan_{uuid4().hex}", prompt=prompt, duration_s=duration_s, seed=seed)
+        meta = Meta(id=score_id if score_id is not None else f"plan_{uuid4().hex}",
+                    prompt=prompt, duration_s=duration_s, seed=seed)
         out_dir = version_dir(meta.id, meta.version, self._runs_root)
         attempts_dir = out_dir.parent / "planner_attempts"
         initial_messages = _messages(meta, self._voices, context)
@@ -209,6 +212,8 @@ class Planner:
                      "completion_tokens": completion_tokens if usage_complete else None},
             timings_s={"plan": perf_counter() - started_at},
             warnings=warnings if score is not None else [reason],
+            api_calls={"planner": attempts},
+            voice_ids=self._voices,
         )
         if score is None:
             raise PlannerError(f"规划在 {attempts} 次尝试后失败。{reason}", attempts_dir)

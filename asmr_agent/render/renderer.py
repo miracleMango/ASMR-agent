@@ -71,7 +71,7 @@ def _save_audio(
     sample_rate: int,
     limiter_db: float,
     ffmpeg: Path | None,
-) -> None:
+) -> bool:
     executable = str(ffmpeg) if ffmpeg is not None else which("ffmpeg")
     if executable is None:
         raise FileNotFoundError("FFmpeg is required for mix.mp3. Install FFmpeg or pass its executable path.")
@@ -79,15 +79,20 @@ def _save_audio(
     # Round the saved ceiling inward to the PCM grid, including on negative peaks.
     full_scale = 1 << (int(WAV_SUBTYPE.removeprefix("PCM_")) - 1)
     pcm_ceiling = np.floor(db_to_amplitude(limiter_db) * full_scale) / full_scale
+    low, high = _SAMPLE_RANGE
+    if not np.isfinite(mix).all() or mix.min() < low or mix.max() > high:
+        raise ValueError(f"mix.wav cannot be written as {WAV_SUBTYPE} without clipping or invalid samples")
     audio_files = {
         Path("mix.wav"): np.clip(mix, -pcm_ceiling, pcm_ceiling),
         Path("mix_prelimit.wav"): mix_prelimit,
         **{Path("stems") / f"{track_id}.wav": audio for track_id, audio in stems.items()},
     }
-    low, high = _SAMPLE_RANGE
+    use_float = False
     for name, audio in audio_files.items():
-        if not np.isfinite(audio).all() or audio.min() < low or audio.max() > high:
-            raise ValueError(f"{name} cannot be written as {WAV_SUBTYPE} without clipping or invalid samples")
+        if name != Path("mix.wav"):
+            if not np.isfinite(audio).all():
+                raise ValueError(f"{name} contains non-finite audio")
+            use_float |= bool(audio.min() < low or audio.max() > high)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out_dir) as staging:
@@ -95,7 +100,8 @@ def _save_audio(
         for name, audio in audio_files.items():
             path = staged / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            sf.write(path, audio, sample_rate, subtype=WAV_SUBTYPE)
+            subtype = "FLOAT" if use_float and name != Path("mix.wav") else WAV_SUBTYPE
+            sf.write(path, audio, sample_rate, subtype=subtype)
         run([
             executable, "-v", "error", "-nostdin", "-i", str(staged / "mix.wav"),
             "-q:a", str(_CONFIG["render"]["mixer"]["mp3_quality"]), str(staged / "mix.mp3"),
@@ -105,6 +111,7 @@ def _save_audio(
             destination = out_dir / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             (staged / name).replace(destination)
+    return use_float
 
 
 def render(
@@ -114,6 +121,7 @@ def render(
     *,
     hrtf_path: Path | None = None,
     ffmpeg: Path | None = None,
+    warnings: list[str] | None = None,
 ) -> None:
     """Write mixes and stems for prearranged assets keyed by (track_id, event_id).
 
@@ -163,4 +171,6 @@ def render(
     mixer.apply_ducking(stems, score.mix.ducking or [], sample_rate)
     mix_prelimit = mixer.normalize_mix(stems, sample_rate, score.meta.target_lufs)
     mix = mixer.limit_mix(mix_prelimit, sample_rate, score.mix.limiter_db)
-    _save_audio(Path(out_dir), stems, mix_prelimit, mix, sample_rate, score.mix.limiter_db, ffmpeg)
+    use_float = _save_audio(Path(out_dir), stems, mix_prelimit, mix, sample_rate, score.mix.limiter_db, ffmpeg)
+    if use_float and warnings is not None:
+        warnings.append("Wrote mix_prelimit.wav and all stems as FLOAT to preserve samples beyond full scale.")

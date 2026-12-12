@@ -8,7 +8,7 @@ import soundfile as sf
 from asmr_agent.config import load_config
 from asmr_agent.render import render, renderer
 from asmr_agent.render.audio import SAMPLE_RATE, WAV_SUBTYPE, db_to_amplitude, normalize_asset
-from asmr_agent.render.mixer import apply_ducking, limit_mix
+from asmr_agent.render.mixer import apply_ducking, limit_mix, normalize_mix
 from asmr_agent.score.schema import DuckingRule, validate_score
 
 
@@ -111,3 +111,47 @@ def test_limiter_caps_spikes_and_keeps_stereo_link():
     assert limited[onset - 1, 0] < audio[onset - 1, 0]
     assert limited[onset + 1, 0] < audio[onset + 1, 0]
     np.testing.assert_array_equal(limited[-1], audio[-1])
+
+
+def test_over_full_scale_premix_and_stems_use_float(tmp_path, monkeypatch):
+    def stub_encoder(command, *, check):
+        Path(command[-1]).write_bytes(b"offline encoder fixture")
+
+    monkeypatch.setattr(renderer, "run", stub_encoder)
+    a = np.zeros((SAMPLE_RATE, 2), dtype=np.float32)
+    b = a.copy()
+    a[SAMPLE_RATE // 2] = [0.8, -0.8]
+    b[SAMPLE_RATE // 2] = [0.6, -0.6]
+    prelimit = a + b
+    limiter_db = -1.0
+    limited = limit_mix(prelimit, SAMPLE_RATE, limiter_db)
+    assert renderer._save_audio(tmp_path, {"a": a, "b": b}, prelimit, limited, SAMPLE_RATE,
+                                limiter_db, tmp_path / "fixture_encoder")
+    mix_wav = tmp_path / "mix.wav"
+    assert sf.info(mix_wav).subtype == WAV_SUBTYPE
+    assert np.max(np.abs(sf.read(mix_wav)[0])) <= db_to_amplitude(limiter_db)
+    paths = [tmp_path / "mix_prelimit.wav", tmp_path / "stems/a.wav", tmp_path / "stems/b.wav"]
+    assert all(sf.info(path).subtype == "FLOAT" for path in paths)
+    saved_mix, saved_a, saved_b = [sf.read(path, dtype="float32")[0] for path in paths]
+    assert saved_mix.max() > 1.0
+    np.testing.assert_array_equal(saved_mix, prelimit)
+    np.testing.assert_array_equal(saved_a + saved_b, saved_mix)
+
+
+def test_loudness_calibrates_after_gated_blocks_change():
+    time = np.arange(20 * SAMPLE_RATE) / SAMPLE_RATE
+    tone = np.sin(2 * np.pi * 985 * time)
+    signal = np.column_stack((tone, tone)).astype(np.float32)
+    signal[:2 * SAMPLE_RATE] *= db_to_amplitude(-43)
+    signal[2 * SAMPLE_RATE:4 * SAMPLE_RATE] *= db_to_amplitude(-56)
+    signal[4 * SAMPLE_RATE:] *= db_to_amplitude(-74)
+    meter = pyloudnorm.Meter(SAMPLE_RATE)
+    target = -26
+    tolerance = load_config()["render"]["mixer"]["loudness_calibration_tolerance_lu"]
+    once = signal * db_to_amplitude(target - meter.integrated_loudness(signal))
+    assert abs(meter.integrated_loudness(once) - target) > tolerance
+
+    stems = {"a": signal * 0.75, "b": signal * 0.25}
+    premix = normalize_mix(stems, SAMPLE_RATE, target)
+    assert meter.integrated_loudness(premix) == pytest.approx(target, abs=tolerance)
+    np.testing.assert_allclose(premix, stems["a"] + stems["b"], rtol=1e-6, atol=1e-7)

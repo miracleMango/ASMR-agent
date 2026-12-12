@@ -35,6 +35,7 @@ class CosyVoiceHttpBackend:
         if mode is not None:
             self._headers[MODE_HEADER] = mode
         self._transport = transport
+        self.request_count = 0
 
     def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         delay = _SETTINGS["retry_initial_delay_s"]
@@ -44,6 +45,7 @@ class CosyVoiceHttpBackend:
         ) as client:
             for attempt in range(_SETTINGS["retries"] + 1):
                 try:
+                    self.request_count += 1
                     response = client.request(method, path, **kwargs)
                     response.raise_for_status()
                     return response

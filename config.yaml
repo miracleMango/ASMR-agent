@@ -213,6 +213,7 @@ ambience:
 layout:
   whisper_gap_s: 0.3
   max_duration_scale: 1.2
+  cache_version: '1'
 
 render:
   spatial:
@@ -237,6 +238,8 @@ render:
     high_shelf_hz: 6000
     low_shelf_hz: 200
     mp3_quality: 2
+    loudness_calibration_tolerance_lu: 0.1
+    loudness_calibration_passes: 3
     reverb:
       room_size: 0.15
       damping: 0.5
@@ -264,17 +267,22 @@ render:
 features:
   frame_s: 0.1
   hop_s: 0.05
+  fft_workers: 4
   high_frequency_hz: 3000
   onset_window_s: 1
   active_min_dbfs: -60
   active_mix_delta_db: 30
+  db_floor: -160
   sharpness_enabled: false
+  sharpness_full_scale_pa: 1.0
 
 qa:
   peak_tolerance_db: 0.1
   loudness_tolerance_lu: 0.5
   stem_difference_max_db: -60
   click_local_rms_multiplier: 20
+  click_local_rms_window_s: 0.01
+  click_onset_radius_s: 0.05
   duration_tolerance_s: 0.05
   cold_start_max_s: 180
   parameter_edit_max_s: 10

@@ -34,6 +34,8 @@ def write_run_log(
     backends: Mapping[str, Any] | None = None,
     timings_s: Mapping[str, float] | None = None,
     warnings: Sequence[str] = (),
+    api_calls: Mapping[str, int] | None = None,
+    voice_ids: Sequence[str] = (),
 ) -> Path:
     """Persist the §5 run log after the pipeline has recorded its cache uses."""
     log = {
@@ -49,6 +51,9 @@ def write_run_log(
                                     "total")) | (timings_s or {}),
         "warnings": list(warnings),
     }
+    if api_calls is not None:
+        log["api_calls"] = {**api_calls, "total": sum(api_calls.values())}
+        log["voice_ids"] = list(voice_ids)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "run_log.json"
     path.write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

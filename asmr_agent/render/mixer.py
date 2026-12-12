@@ -71,11 +71,20 @@ def normalize_mix(stems: Mapping[str, np.ndarray], sample_rate: int, target_lufs
     mix_prelimit = np.zeros_like(first)
     for stem in stems.values():
         mix_prelimit += stem
-    loudness = pyln.Meter(sample_rate).integrated_loudness(mix_prelimit)
+    meter = pyln.Meter(sample_rate)
+    loudness = meter.integrated_loudness(mix_prelimit)
     if not np.isfinite(loudness):
         raise ValueError("The mix has no measurable integrated loudness")
-    gain = db_to_amplitude(target_lufs - loudness)
-    mix_prelimit *= gain
+    gain = 1.0
+    for _ in range(_MIXER["loudness_calibration_passes"]):
+        offset = target_lufs - loudness
+        if abs(offset) <= _MIXER["loudness_calibration_tolerance_lu"]:
+            break
+        adjustment = db_to_amplitude(offset)
+        gain *= adjustment
+        mix_prelimit *= adjustment
+        # Scaling can change which blocks are above the absolute BS.1770 gate.
+        loudness = meter.integrated_loudness(mix_prelimit)
     for stem in stems.values():
         stem *= gain
     return mix_prelimit
