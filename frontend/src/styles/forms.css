@@ -1,0 +1,78 @@
+body:has(dialog[open]) { overflow: hidden; }
+.native-dialog {
+  padding: 0; background: var(--bg-elevated); color: inherit;
+  width: min(500px, 94vw); max-width: 100%; max-height: 95dvh;
+  border: 1px solid var(--border-strong); border-radius: 10px;
+}
+.native-dialog::backdrop { background: #0008; }
+.native-dialog[open] { animation: reveal .2s ease-out; }
+.native-dialog form { display: flex; flex-direction: column; max-height: 92dvh; }
+.native-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: var(--line); }
+fieldset { min-width: 0; padding: 24px; border: none; display: grid; gap: 22px; font-size: 13px; overflow: auto; }
+fieldset small { font: 12px var(--mono); margin-left: 8px; }
+.native-dialog footer { padding: 16px 24px max(16px,env(safe-area-inset-bottom)); border-top: var(--line); }
+footer p, .global p { margin-bottom: 10px; }
+form .primary { width: 100%; }
+textarea, input[type=text] {
+  display: block; width: 100%; padding: 10px 0; background: transparent; border: none;
+  border-bottom: 1px solid var(--border-strong); border-radius: 0; resize: vertical; line-height: 1.8;
+}
+.adjust, .rating, .tag-group, .presets, .length, .choices { display: flex; gap: 6px; }
+.adjust { gap: 18px; }
+.adjust > div { flex: 1; }
+.adjust > div > div { display: flex; align-items: center; justify-content: space-between; border-bottom: var(--line); }
+.adjust button { width: 36px; height: 38px; }
+.tag-group, .rating { margin-top: 10px; }
+.tag-group, .presets { flex-wrap: wrap; }
+.rating button, .tag, .presets button, .choices button {
+  min-height: 38px; border-radius: 4px; border: 1px solid var(--border-strong);
+}
+.tag, .presets button { padding: 0 10px; font-size: 12px; }
+.tag[aria-pressed=true] { border-color: currentColor; }
+.tag.negative[aria-pressed=true] { background: var(--feedback-neg-bg); }
+.tag.positive[aria-pressed=true] { background: var(--feedback-pos-bg); }
+.rating button, .choices button { flex: 1; font-family: var(--mono); }
+.rating button[aria-pressed=true], .choices button[aria-pressed=true], .presets button[aria-pressed=true] {
+  background: var(--text-primary); color: var(--bg-page);
+}
+.length { align-items: center; gap: 16px; }
+.length input, .scrub input { flex: 1; }
+.global fieldset { padding: 26px 0; }
+.blind-name { font-size: 13px; color: var(--text-secondary); }
+.blind { margin: clamp(22px,5vh,60px) auto; padding: 0 var(--pad); max-width: 800px; }
+.session { width: 100%; padding: 18px 0; border-bottom: var(--line); justify-content: space-between; }
+.trial, .scrub { font-size: 13px; color: var(--text-secondary); }
+.trial-line { margin-top: 14px; background: var(--border-default); }
+.trial-line div { height: 2px; background: var(--text-primary); }
+.records { display: grid; grid-template-columns: 1fr 1fr; margin: clamp(24px,4vh,48px) 0 22px; }
+.records button { width: 100%; flex-direction: column; gap: 18px; font-size: 12px; color: var(--text-secondary); }
+.record {
+  width: min(34vw,24dvh,214px); aspect-ratio: 1; position: relative;
+  display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong);
+  background: repeating-radial-gradient(circle, var(--border-default) 0 1px,transparent 1px 4px),
+    conic-gradient(from 20deg, transparent, var(--hover), transparent 35%, var(--hover) 65%, transparent);
+}
+.record b { width: 48%; aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(24px,4vw,38px); font-weight: 400; border-radius: 50%; background: var(--bg-elevated); }
+.records [aria-pressed=true] { color: var(--text-primary); }
+.records [aria-pressed=true] .record { border-color: var(--accent); }
+.records [aria-pressed=true] b { background: var(--accent); color: var(--accent-contrast); }
+[data-playing=true] .record::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--accent);
+  animation: pulse 2.6s ease-out infinite;
+}
+@keyframes pulse { to { transform: scale(1.14); opacity: 0; } }
+.scrub { gap: 16px; }
+.blind .transport { margin: 18px 0 24px; }
+.blind form { display: grid; gap: 16px; border-top: var(--line); padding-top: 22px; }
+.choices button { min-height: 46px; }
+@media (max-width:767px) {
+  .sheet-dialog { margin: auto 0 0; width: 100%; border-radius: 12px 12px 0 0; }
+  .native-dialog header, .native-dialog footer, fieldset { padding-inline: 16px; }
+  fieldset { gap: 16px; }
+  .adjust { gap: 8px; }
+  .adjust button { width: 30px; height: 42px; }
+  .rating button, .tag { min-height: 42px; }
+  textarea, input[type=text] { font-size: 16px; }
+  .trial { font-size: 12px; }
+  .blind form { gap: 12px; }
+}

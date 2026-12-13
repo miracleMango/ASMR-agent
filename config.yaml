@@ -286,3 +286,103 @@ qa:
   duration_tolerance_s: 0.05
   cold_start_max_s: 180
   parameter_edit_max_s: 10
+
+formative:
+  # Barratt & Davis (2015) 的“中断酥麻”开放题。这里统计词面提及，允许一答多项。
+  interruption_cues:
+    loud: '\bloud(?:er|est|ly|ness)?\b'
+    sudden: '\b(?:sudden(?:ly)?|unexpected(?:ly)?|startl(?:e|ed|ing))\b'
+    mouth_eating: '\b(?:mouth|chew(?:s|ed|ing)?|eating|lip[\s-]*smack(?:s|ing)?)\b'
+    sharp_pitch: '\b(?:shrill|screech(?:es|ing)?|sharp|high[\s-]*pitch(?:ed)?)\b'
+    fast: '\b(?:fast(?:er)?|quick(?:ly)?|rapid(?:ly)?)\b'
+    background: '\bbackground\b'
+  youtube_url: https://www.googleapis.com/youtube/v3
+  search_page_size: 25
+  videos_per_category: 6
+  comments_per_video: 100
+  videos_per_category_range: [6, 10]
+  comments_per_video_range: [100, 200]
+  corpus_size_range: [3000, 6000]
+  youtube_page_size: 100
+  request_interval_s: 1
+  request_timeout_s: 60
+  review_page_size: 20
+  coding_batch_size: 20
+  coding_temperature: 0
+  coding_max_tokens: 6000
+  coding_attempts: 3
+  review_sample_size: 100
+  report_conflict_examples: 3
+  sample_seed: 20261212
+  tag_count: [8, 12]
+  positive_count: [3, 5]
+  negative_count: [5, 7]
+  # 仅用于同一声音的保守匹配，未明确点名的对象不参与该指标
+  conflict_targets: [whisper, breathing, tapping, scratching, brushing, page_turn, crinkling, ear_cleaning, mouth_sounds, keyboard, rain, fireplace, scissors, waves]
+  timestamp_regex: '(?<!\d)(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)'
+  # 轮流取各查询中按播放量排序且标题命中场景词的公开视频
+  scenes:
+    whisper:
+      - [ASMR whispered sleep, whisper]
+    roleplay:
+      - [ASMR ear cleaning roleplay, 'ear clean|role\s?play']
+    trigger:
+      - [ASMR tapping, tapping]
+      - [ASMR scratching, scratching]
+      - [ASMR brushing, brushing]
+      - [ASMR page turning, 'page turn']
+      - [ASMR crinkling, crinkl]
+    spatial:
+      - [ASMR binaural ear to ear, 'binaural|ear.to.ear|left.to.right|3d']
+    ambience:
+      - [rain sounds for sleep no music, 'rain']
+      - [fireplace sounds for sleep no music, 'fireplace|crackling fire']
+
+feedback:
+  tags:
+    - {id: harsh, label: 刺耳 / 太尖, polarity: negative}
+    - {id: too_loud, label: 太响 / 突兀, polarity: negative}
+    - {id: too_close, label: 太近 / 有压迫感, polarity: negative}
+    - {id: too_dense, label: 太密 / 太乱, polarity: negative}
+    - {id: dislike_sound, label: 不喜欢这个声音, polarity: negative}
+    - {id: unnatural_space, label: 空间感怪 / 飘忽, polarity: negative}
+    - {id: soothing, label: 舒服 / 放松, polarity: positive}
+    - {id: tingles, label: 有酥麻感, polarity: positive}
+    - {id: great_space, label: 空间感很好, polarity: positive}
+  rules:
+    initial_lowpass_hz: 8000
+    lowpass_factor: 0.8
+    min_lowpass_hz: 3000
+    shelf_step_db: 2
+    gain_step_db: 3
+    distance_factor: 1.6
+    density_factor: 0.7
+    min_density_hz: 0.15
+    azimuth_limit_deg: 60
+    motion_factor: 0.7
+    confidence: 0.75
+  placebo_delay_s: 2.5
+  global_only:
+    low_rating_max: 4
+    high_rating_min: 5
+    gain_step_db: 2
+    keywords:
+      harsh: [刺耳, 尖]
+      too_loud: [太响, 吵]
+      too_close: [太近]
+      too_dense: [太密, 乱]
+      dislike_sound: [不喜欢, 换]
+      unnatural_space: [空间感怪, 飘忽]
+
+web:
+  host: 0.0.0.0
+  port: 8000
+  job_workers: 1
+  radar_step_s: 0.1
+  frontend_dist: frontend/dist
+  themes: [midnight, lab]
+  modes:
+    full: 时间定位反馈与演化
+    global_only: 整体评分与文字反馈
+    placebo: 时间定位反馈实验
+    blind_ab: 匿名双盲试听

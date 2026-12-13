@@ -24,3 +24,7 @@ __pycache__/
 /library/**/*.wma
 /library/**/*.au
 /hrtf/*.sofa
+/research/formative/data/
+/frontend/node_modules/
+/frontend/dist/
+*.tsbuildinfo

@@ -1,0 +1,67 @@
+# F1 公开问卷与文献综合提案。仅替换 config.yaml 的 feedback.tags 列表。
+# prevalence_pct 的分母为已编码的平台听感评论，本次无可用分母。
+feedback:
+  tags:
+    - id: harsh
+      label: 刺耳 / 太尖
+      label_zh: 刺耳 / 太尖
+      label_en: Harsh / Sharp
+      polarity: negative
+      prevalence_pct: null
+      description: 声音尖锐、扎耳，或某些齿音让人难受。
+    - id: too_loud
+      label: 太响 / 突兀
+      label_zh: 太响 / 突兀
+      label_en: Too loud / Abrupt
+      polarity: negative
+      prevalence_pct: null
+      description: 整段音量过大，或某一下突然突出、打断聆听。
+    - id: too_close
+      label: 太近 / 有压迫感
+      label_zh: 太近 / 有压迫感
+      label_en: Uncomfortably close
+      polarity: negative
+      prevalence_pct: null
+      description: 声源听起来过于贴耳，希望把它推远。
+    - id: too_dense
+      label: 太密 / 太乱
+      label_zh: 太密 / 太乱
+      label_en: Too dense / Busy
+      polarity: negative
+      prevalence_pct: null
+      description: 声音接连出现或相互叠加，让人希望留出更多间隔。
+    - id: dislike_sound
+      label: 不喜欢这个声音
+      label_zh: 不喜欢这个声音
+      label_en: Dislike this sound
+      polarity: negative
+      prevalence_pct: null
+      description: 明确排斥一种声音或音色，例如希望换掉咀嚼声。
+    - id: unnatural_space
+      label: 空间感怪 / 飘忽
+      label_zh: 空间感怪 / 飘忽
+      label_en: Unnatural spatial movement
+      polarity: negative
+      prevalence_pct: null
+      description: 声源的位置、方向或移动轨迹让人觉得失真或飘忽。
+    - id: soothing
+      label: 舒服 / 放松
+      label_zh: 舒服 / 放松
+      label_en: Soothing / Relaxing
+      polarity: positive
+      prevalence_pct: null
+      description: 声音使人平静、舒服或容易放松。
+    - id: tingles
+      label: 有酥麻感
+      label_zh: 有酥麻感
+      label_en: Pleasant tingles
+      polarity: positive
+      prevalence_pct: null
+      description: 听众明确感到愉悦的酥麻、过电或起鸡皮疙瘩的感觉。
+    - id: great_space
+      label: 空间感很好
+      label_zh: 空间感很好
+      label_en: Enjoyable spatial effect
+      polarity: positive
+      prevalence_pct: null
+      description: 喜欢声音的方位、移动、包围感或由此产生的临场感。

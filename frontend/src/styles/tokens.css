@@ -1,0 +1,52 @@
+:root {
+  color-scheme: dark;
+  --bg-page: #07070a;
+  --bg-elevated: #0e0e13;
+  --text-primary: #f4f3ee;
+  --text-secondary: #8a8a93;
+  --border-default: rgba(255,255,255,.07);
+  --border-strong: rgba(255,255,255,.18);
+  --accent: #e6c79c;
+  --accent-contrast: #111;
+  --accent-soft: #e6c79c18;
+  --play: #fff;
+  --track-whisper: #b8c4e0;
+  --track-trigger: #d9a76a;
+  --track-ambience: #6fa8a0;
+  --wave-base: #77777f;
+  --wave-progress: #f5f2eb;
+  --wave-cursor: #e6c79c;
+  --wave-selection: #e6c79c30;
+  --feedback-neg: #dc9488;
+  --feedback-pos: #88bda2;
+  --feedback-neg-bg: #dc94881c;
+  --feedback-pos-bg: #88bda21c;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --line: 1px solid var(--border-default);
+  --hover: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --pad: clamp(28px, 3.6vw, 74px);
+}
+:root[data-theme="lab"] {
+  color-scheme: light;
+  --bg-page: #faf9f6;
+  --bg-elevated: #fffefa;
+  --text-primary: #111111;
+  --text-secondary: #64635f;
+  --border-default: #e4e2dc;
+  --border-strong: #c2bfb5;
+  --accent: #111111;
+  --accent-contrast: #faf9f6;
+  --accent-soft: #1111110a;
+  --play: #000;
+  --track-whisper: #536785;
+  --track-trigger: #996125;
+  --track-ambience: #34776f;
+  --wave-base: #9c9b95;
+  --wave-progress: #111111;
+  --wave-cursor: #111111;
+  --wave-selection: #1111111c;
+  --feedback-neg: #c83e3b;
+  --feedback-pos: #237a57;
+  --feedback-neg-bg: #c83e3b12;
+  --feedback-pos-bg: #237a5714;
+}

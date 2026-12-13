@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="midnight">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('asmr-agent-theme');
+          var theme = saved === 'lab' || saved === 'midnight' ? saved : 'midnight';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.backgroundColor = theme === 'lab' ? '#FAF9F6' : '#07070A';
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', theme === 'lab' ? 'light' : 'dark');
+        } catch (e) {}
+      })();
+    </script>
+    <title>ASMRAgent — 个性化双耳 ASMR 共创工作台</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

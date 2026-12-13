@@ -26,6 +26,9 @@ dependencies = [
     "openai",
     "httpx",
     "pyyaml",
+    "fastapi>=0.115.6",
+    "starlette>=0.41.3",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
