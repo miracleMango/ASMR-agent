@@ -10,7 +10,8 @@ from asmr_agent.render.audio import DTYPE, SAMPLE_RATE
 
 
 class ClapEncoder:
-    def __init__(self, model_id: str | None = None):
+    def __init__(self, model_id: str | None = None, *, offline: bool = False):
+        self.offline = offline
         config = load_config()
         self.model_id = model_id or config["library"]["clap_model"]
         self.cache_dir = Path(config["paths"]["cache_dir"]) / "clap"
@@ -19,6 +20,8 @@ class ClapEncoder:
         try:
             return pretrained_class.from_pretrained(self.model_id, cache_dir=self.cache_dir, local_files_only=True)
         except OSError:
+            if self.offline:
+                raise
             return pretrained_class.from_pretrained(self.model_id, cache_dir=self.cache_dir)
 
     @cached_property

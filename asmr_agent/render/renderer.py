@@ -1,6 +1,7 @@
 """Render a resolved score with one caller-provided mono asset per event."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from shutil import which
 from subprocess import run
@@ -10,9 +11,9 @@ import numpy as np
 import soundfile as sf
 
 from asmr_agent.config import load_config
-from asmr_agent.score.schema import Event, Score, TrackType
+from asmr_agent.score.schema import Event, Score, Track, TrackType
 from . import mixer
-from .audio import CHANNELS, DTYPE, LEFT, RIGHT, WAV_SUBTYPE, db_to_amplitude, load_mono
+from .audio import CHANNELS, DTYPE, LEFT, RIGHT, WAV_SUBTYPE, db_to_amplitude, fade_edges, load_mono
 from .distance import DistanceFilter
 from .spatial import BLOCK_SAMPLES, HRTF, block_positions, render_motion, render_static
 
@@ -39,10 +40,7 @@ def _event_signal(asset: Path | np.ndarray, event: Event, samples: int, sample_r
     mono[count:] = 0
     fade_in = min(samples, round(event.fade_in_s * sample_rate))
     fade_out = min(samples, round(event.fade_out_s * sample_rate))
-    if fade_in:
-        mono[:fade_in] *= np.linspace(0, 1, fade_in, dtype=DTYPE)
-    if fade_out:
-        mono[-fade_out:] *= np.linspace(0, 1, fade_out, dtype=DTYPE)[::-1]
+    fade_edges(mono, fade_in, fade_out)
     return mono
 
 
@@ -95,19 +93,20 @@ def _save_audio(
             use_float |= bool(audio.min() < low or audio.max() > high)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=out_dir) as staging:
+    with TemporaryDirectory(dir=out_dir) as staging, ThreadPoolExecutor(max_workers=1) as encoder:
         staged = Path(staging)
-        for name, audio in audio_files.items():
-            path = staged / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            subtype = "FLOAT" if use_float and name != Path("mix.wav") else WAV_SUBTYPE
-            sf.write(path, audio, sample_rate, subtype=subtype)
-        run([
+        sf.write(staged / "mix.wav", audio_files.pop(Path("mix.wav")), sample_rate, subtype=WAV_SUBTYPE)
+        mp3 = encoder.submit(run, [
             executable, "-v", "error", "-nostdin", "-i", str(staged / "mix.wav"),
             "-q:a", str(_CONFIG["render"]["mixer"]["mp3_quality"]), str(staged / "mix.mp3"),
         ], check=True)
-
-        for name in (*audio_files, Path("mix.mp3")):
+        for name, audio in audio_files.items():
+            path = staged / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            subtype = "FLOAT" if use_float else WAV_SUBTYPE
+            sf.write(path, audio, sample_rate, subtype=subtype)
+        mp3.result()
+        for name in (Path("mix.wav"), *audio_files, Path("mix.mp3")):
             destination = out_dir / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             (staged / name).replace(destination)
@@ -122,6 +121,7 @@ def render(
     hrtf_path: Path | None = None,
     ffmpeg: Path | None = None,
     warnings: list[str] | None = None,
+    track_cache: Callable[[Track, Callable[[], np.ndarray]], np.ndarray] | None = None,
 ) -> None:
     """Write mixes and stems for prearranged assets keyed by (track_id, event_id).
 
@@ -134,8 +134,9 @@ def render(
     sample_rate = score.meta.sample_rate
     total = round(score.meta.duration_s * sample_rate)
     hrtf = None
-    stems = {}
-    for track in score.tracks:
+
+    def render_track(track: Track) -> np.ndarray:
+        nonlocal hrtf
         if track.type != TrackType.AMBIENCE and hrtf is None:
             hrtf = HRTF(hrtf_path, sample_rate)
         buffer = np.zeros((total, CHANNELS), dtype=DTYPE)
@@ -166,7 +167,14 @@ def render(
             # Keep the HRIR and stereo-delay tails past the event within the score buffer.
             count = min(len(rendered), total - start)
             buffer[start:start + count] += rendered[:count]
-        stems[track.id] = mixer.process_track(buffer, track.params, sample_rate)
+        return mixer.process_track(buffer, track.params, sample_rate)
+
+    stems = {}
+    for track in score.tracks:
+        if track_cache is None:
+            stems[track.id] = render_track(track)
+        else:
+            stems[track.id] = track_cache(track, lambda current=track: render_track(current))
 
     mixer.apply_ducking(stems, score.mix.ducking or [], sample_rate)
     mix_prelimit = mixer.normalize_mix(stems, sample_rate, score.meta.target_lufs)

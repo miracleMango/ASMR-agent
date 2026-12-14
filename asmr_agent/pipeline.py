@@ -3,6 +3,7 @@
 from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
+from hashlib import sha256
 import json
 from pathlib import Path
 from shutil import which
@@ -29,7 +30,7 @@ from .score.schema import (
 )
 from .seeds import derive_seed
 from .tools.ambience.resolve import resolve_ambience
-from .tools.trigger.arrange import resolve_trigger
+from .tools.trigger.arrange import rank_trigger, resolve_trigger
 from .tools.trigger.retrieve import AssetLibrary
 from .tools.whisper import WhisperBackend, load_backend
 
@@ -209,8 +210,7 @@ class Pipeline:
                         whispers[ref] = self._whisper(source, seed, excluded)
                     elif isinstance(source, TriggerSource):
                         self.library.tool = "trigger"
-                        self.library.rank(source.query, category=source.category, seed=seed,
-                                          excluded_assets=excluded)
+                        rank_trigger(source, self.library, seed, excluded)
                     elif source.mode == AmbienceMode.RETRIEVE:
                         self.library.tool = "ambience"
                         matches, warnings = self.library.rank(
@@ -309,22 +309,46 @@ class Pipeline:
         self.backends["hrtf"] = (self._hrtf_path.name if self._hrtf_path else _CONFIG["render"]["spatial"]["hrtf"]
                                  ) if any(t.type != TrackType.AMBIENCE for t in score.tracks) else None
         out_dir.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=out_dir) as tmp, ThreadPoolExecutor(max_workers=1) as imports:
+        # Everything after the track insert chain depends on other tracks.
+        # Cache lossless, pre-ducking stems and always re-run the complete mix.
+        sofa = self._hrtf_path or (Path(__file__).resolve().parents[1] / _CONFIG["paths"]["hrtf_dir"]
+                                   / _CONFIG["render"]["spatial"]["sofa_filename"])
+        sofa_hash = None
+
+        def cached_track(track, produce):
+            nonlocal sofa_hash
+            if track.type != TrackType.AMBIENCE and sofa_hash is None:
+                sofa_hash = sha256(sofa.read_bytes()).hexdigest()
+            inputs = dict(track=track.model_dump(mode="json"), duration_s=score.meta.duration_s,
+                          audio=_CONFIG["audio"], render=_CONFIG["render"],
+                          sofa=None if track.type == TrackType.AMBIENCE else sofa_hash,
+                          assets=[arranged[track.id, event.id].stem for event in track.events])
+            entry = store_audio(self.cache, "stem", "pre_ducking", _CONFIG["layout"]["cache_version"],
+                                inputs, score.meta.seed, produce)
+            return sf.read(entry.wav_path, dtype=_CONFIG["audio"]["dtype"], always_2d=True)[0]
+
+        with TemporaryDirectory(dir=out_dir) as tmp, ThreadPoolExecutor(max_workers=1) as worker:
             stage = Path(tmp)
-            feature_imports = imports.submit(load_librosa_features)
+            feature_imports = worker.submit(load_librosa_features)
             try:
                 render_audio(score, stage, arranged, hrtf_path=self._hrtf_path, ffmpeg=self._ffmpeg,
-                             warnings=self.warnings)
+                             warnings=self.warnings, track_cache=cached_track)
             finally:
                 timings["render"] = perf_counter() - phase
             (stage / "score.json").write_text(score.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            # Both analyses read immutable WAVs. Their elapsed times overlap.
+            def analyze_quality():
+                started = perf_counter()
+                report = check_quality(score, stage)
+                return report["warnings"], perf_counter() - started
+
+            qa = worker.submit(analyze_quality)
             phase = perf_counter()
             feature_imports.result()
             write_features(score, stage)
             timings["features"] = perf_counter() - phase
-            phase = perf_counter()
-            self.warnings.extend(check_quality(score, stage)["warnings"])
-            timings["qa"] = perf_counter() - phase
+            warnings, timings["qa"] = qa.result()
+            self.warnings.extend(warnings)
             timings["total"] = perf_counter() - start
             self._log(stage, score, voice_registry, timings, planner_log)
             for artifact in stage.rglob("*"):

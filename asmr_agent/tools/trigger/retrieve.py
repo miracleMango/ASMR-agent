@@ -27,6 +27,7 @@ EMBEDDINGS_FILE = "clap_audio.npy"
 LICENSES_FILE = "LICENSES.csv"
 EMBEDDINGS_DIGEST_FIELD = b"clap_audio_sha256"
 LOGGER = logging.getLogger(__name__)
+SIBLING_FALLBACK = "No alternative recording source; using an unexcluded sibling."
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,8 @@ class Match:
     clip_id: str
     tags: tuple[str, ...]
     similarity: float
+    freesound_id: int | None = None
+    kind: str = "oneshot"
 
 
 class AssetLibrary:
@@ -64,6 +67,19 @@ class AssetLibrary:
             raise ValueError("The library contains a zero CLAP vector")
         return vectors / norms
 
+    def source_siblings(
+        self, clip_id: str, *, kind: str | None = None, category: str | None = None,
+        excluded_assets: Collection[str] = (),
+    ) -> list[str]:
+        frame = self.index
+        source_id = frame.at[clip_id, "freesound_id"]
+        eligible = (frame.freesound_id == source_id) & ~frame.index.isin(excluded_assets)
+        if category is not None:
+            eligible &= frame.category == category
+        if kind is not None:
+            eligible &= frame.kind == kind
+        return sorted(frame.index[eligible], key=lambda ref: (ref != clip_id, ref))
+
     def rank(
         self, query: str, *, seed: int, category: str | None = None, kind: str | None = None,
         k: int = _TRIGGER["retrieval_count"], excluded_assets: Collection[str] = (),
@@ -77,12 +93,22 @@ class AssetLibrary:
         warnings = []
         if category is not None:
             category_rows = eligible & (self.index["category"].to_numpy() == category)
-            if category_rows.sum() >= _TRIGGER["min_category_matches"]:
+            if kind in ("phrase", "loop") or category_rows.sum() >= _TRIGGER["min_category_matches"]:
                 eligible = category_rows
+            elif kind == "oneshot" and category_rows.any():
+                eligible = category_rows
+                warnings.append(f"Few one-shots in {category!r}; retaining matching recording sources.")
             else:
                 warning = f"Too few clips in category {category!r}; searching the full library."
                 LOGGER.warning(warning)
                 warnings.append(warning)
+        if excluded_assets and category is not None:
+            rejected = self.index.loc[self.index.index.isin(excluded_assets), "freesound_id"]
+            other = eligible & ~self.index.freesound_id.isin(rejected).to_numpy()
+            if other.any():
+                eligible = other
+            elif eligible.any():
+                warnings.append(SIBLING_FALLBACK)
         rows = np.flatnonzero(eligible)
         if not rows.size:
             return [], warnings
@@ -100,7 +126,8 @@ class AssetLibrary:
         for position in order:
             row = rows[position]
             tags = self.index["tags"].iloc[row]
-            matches.append(Match(str(self.index.index[row]), tuple(tags), float(similarities[position])))
+            matches.append(Match(str(self.index.index[row]), tuple(tags), float(similarities[position]),
+                                 int(self.index.freesound_id.iloc[row]), str(self.index.kind.iloc[row])))
         return matches, warnings
 
     def retrieve(

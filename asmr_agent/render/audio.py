@@ -24,6 +24,17 @@ def db_to_amplitude(db):
     return np.power(10.0, db / DB_PER_DECADE)
 
 
+def fade_edges(audio: np.ndarray, attack: int, release: int) -> None:
+    """Apply half-cosine attack and cosine-squared release in place."""
+    if attack:
+        phase = np.linspace(0, np.pi, attack)
+        audio[:attack] *= ((1 - np.cos(phase)) / 2).astype(DTYPE)
+    if release:
+        phase = np.linspace(0, np.pi / 2, release)
+        audio[-release:] *= (np.cos(phase) ** 2).astype(DTYPE)
+        audio[-1] = 0
+
+
 def load_mono(path: Path, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
     """Load a resolved asset, downmixing and resampling at the input boundary."""
     channels, original_rate = sf.read(path, dtype=DTYPE.name, always_2d=True)

@@ -129,9 +129,10 @@ whisper:
 library:
   queries_per_category_range: [3, 5]
   oneshot_duration_s_range: [0.2, 3]
-  clips_per_category_range: [10, 30]
-  approximate_clip_count_range: [300, 500]
-  target_clips_per_category: 24
+  clips_per_category_range: [10, 90]
+  approximate_clip_count_range: [300, 1200]
+  target_clips_per_category: 36
+  local_id_hex_digits: 7
   clap_model: laion/clap-htsat-unfused
   clap_batch_size: 4
   clap_cpu_threads: 4
@@ -164,7 +165,6 @@ library:
         - [ear, massage]
         - [cotton, swab]
         - [cotton, bud]
-      max_clips_per_source: 8
   freesound:
     search_url: https://freesound.org/apiv2/search/
     preview_hosts: [cdn.freesound.org, freesound.org, www.freesound.org]
@@ -179,10 +179,22 @@ library:
     sustained_window_s: 86400
     retry_wait_cap_s: 60
   slicing:
-    max_clips_per_source: 3
+    max_clips_per_source: 6
+    max_phrases_per_source: 2
+    phrase_duration_s_range: [4.0, 15.0]
+    phrase_edge_fade_s: 0.03
+    phrase_search_s: 0.25
+    phrase_rms_s: 0.05
     onset_hop_samples: 480
     pre_roll_s: 0.025
-    edge_fade_s: 0.005
+    edge_fade_in_s: 0.005
+    edge_fade_out_s_range: [0.05, 0.15]
+    edge_fade_out_ratio: 0.18
+    tail_decay_db_below_peak: 40.0
+    tail_rms_s: 0.02
+    tail_padding_s: 0.03
+    valley_search_s: 0.12
+    zero_cross_search_s: 0.005
     min_loop_duration_s: 4
     loop_tags: [loop, ambience, ambient, room-tone, soundscape, field-recording]
     loop_word_groups: [[room, tone], [fireplace, fire], [fireplace, crackle], [fireplace, crackling]]
@@ -196,7 +208,59 @@ trigger:
   cluster_density_divisor: 3
   pitch_variation_semitones: 1
   gain_variation_db: 2
-  trim_fade_out_s: 0.02
+  texture_categories: [brushing, scratching, crinkling, ear_cleaning, fabric, hair, liquid]
+  trim_fade_out_s: 0.15
+  min_tail_guard_s: 0.12
+  guard_min_duration_s: 0.5
+  same_source_min_siblings: 2
+  single_variant_factor: 1.25
+  velocity_phrase_db: 1.5
+  velocity_period_s_range: [4, 7]
+  velocity_jitter_db: 0.8
+  velocity_tone_lpf_hz_range: [6500, 18000]
+  texture:
+    crossfade_s: 0.35
+    max_overlap_ratio: 0.25
+    min_jump_distance_s: 1.5
+    frame_s: 0.04
+    hop_s: 0.02
+    num_log_bands: 16
+    frequency_range_hz: [80, 16000]
+    exit_range: [0.55, 0.90]
+    entry_range: [0.08, 0.45]
+    rms_valley_weight: 0.25
+    top_k_seams: 3
+    phase_align_max_lag_s: 0.005
+    pitch_variation_semitones: 0.35
+    gain_variation_db: 1.0
+    fade_in_s: 0.25
+    fade_out_s: 0.45
+    fade_in_ratio: 0.25
+    fade_out_ratio: 0.30
+    modulation_floor_db: -10.0
+    modulation_depth_range: [0.2, 0.75]
+    modulation_rate_factor: 0.35
+    modulation_rate_range_hz: [0.12, 1.5]
+    modulation_cluster_size: [2, 3]
+    modulation_duty_exponent_range: [1, 2]
+  ab_demo:
+    duration_s: 20
+    density_hz: 1.6
+    variation: 0.5
+    azimuth_deg: -65
+    distance_m: 0.18
+    reverb_send: 0.06
+    fade_in_s: 0.2
+    fade_out_s: 0.35
+    legacy_clip_s: 0.25
+    legacy_fade_s: 0.02
+    boundary_window_s: 0.15
+    tail_hop_s: 0.01
+    queries:
+      tapping: gentle fingernail tapping
+      brushing: soft microphone brushing
+      crinkling: paper crinkling
+      ear_cleaning: cotton swab ear cleaning
 
 ambience:
   loop_crossfade_s: 2
@@ -213,7 +277,7 @@ ambience:
 layout:
   whisper_gap_s: 0.3
   max_duration_scale: 1.2
-  cache_version: '1'
+  cache_version: '2'
 
 render:
   spatial:
@@ -241,8 +305,8 @@ render:
     loudness_calibration_tolerance_lu: 0.1
     loudness_calibration_passes: 3
     reverb:
-      room_size: 0.15
-      damping: 0.5
+      room_size: 0.12
+      damping: 0.72
     ducking:
       attack_s: 0.05
       release_s: 0.4

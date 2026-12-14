@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from math import exp
 
 import numpy as np
+from numba import njit
 import pyloudnorm as pyln
 from pedalboard import HighpassFilter, HighShelfFilter, LowpassFilter, LowShelfFilter, Pedalboard, Reverb
 from scipy.ndimage import maximum_filter1d
@@ -39,6 +40,7 @@ def process_track(audio: np.ndarray, params: TrackParams, sample_rate: int) -> n
     return audio
 
 
+@njit(cache=True)
 def _follow(peaks: np.ndarray, sample_rate: int, attack_s: float, release_s: float) -> np.ndarray:
     attack = exp(-1 / (sample_rate * attack_s))
     release = exp(-1 / (sample_rate * release_s))

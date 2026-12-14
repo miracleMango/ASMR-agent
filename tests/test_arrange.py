@@ -74,13 +74,21 @@ def test_resolve_deterministic_and_replay_without_clap(asset_library, rhythm):
     np.testing.assert_allclose(np.array(moved.onsets_s) - resolved.onsets_s, 9)
 
 
-def test_trim_fades_last_hit_at_event_end(asset_library):
+def test_tail_guard_skips_partial_attack(asset_library):
     event = trigger_event(rhythm="regular", duration=1.08, density=1, variation=0)
+    _, resolved = resolve_trigger(event, seed=42, library=asset_library)
+    assert resolved.onsets_s == [event.start_s]
+
+
+def test_trim_fades_last_hit_at_event_end(asset_library):
+    # §4.3 leaves the second attack outside the guard, then releases over 150 ms.
+    event = trigger_event(rhythm="regular", duration=1.18, density=1, variation=0)
     audio, resolved = resolve_trigger(event, seed=42, library=asset_library)
     offset = SAMPLE_RATE
     expected = asset_library.load(resolved.asset_refs[-1])[:len(audio) - offset].copy()
     fade = round(load_config()["trigger"]["trim_fade_out_s"] * SAMPLE_RATE)
-    expected[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    expected[-fade:] *= (np.cos(np.linspace(0, np.pi / 2, fade)) ** 2).astype(np.float32)
+    expected[-1] = 0
     np.testing.assert_array_equal(audio[offset:], expected)
     assert audio[-1] == 0
 

@@ -52,6 +52,11 @@ class CachedLibrary(AssetLibrary):
     def version(self) -> str:
         return sha256((self.base.root / INDEX_FILE).read_bytes()).hexdigest()
 
+    @property
+    def index(self):
+        # The inherited source_siblings reads only this local Parquet index.
+        return self.base.index
+
     def rank(
         self, query: str, *, seed: int, category: str | None = None, kind: str | None = None,
         k: int = _CONFIG["trigger"]["retrieval_count"], excluded_assets: Collection[str] = (),
@@ -63,7 +68,7 @@ class CachedLibrary(AssetLibrary):
         path = root / f"{key}.json"
         if path.exists():
             result = json.loads(path.read_text(encoding="utf-8"))
-            return [Match(clip_id=row["clip_id"], tags=tuple(row["tags"]), similarity=row["similarity"])
+            return [Match(**{**row, "tags": tuple(row["tags"])})
                     for row in result["matches"]], result["warnings"]
         if not self.allow_retrieval:
             raise ValueError("Missing cached clip candidates for layout; resolve the source first.")
@@ -105,7 +110,8 @@ def prepared_audio(
         "onsets_s": resolved.onsets_s,
     }
     if isinstance(event.source, TriggerSource):
-        inputs["variation"] = event.source.variation
+        inputs.update(variation=event.source.variation, category=event.source.category,
+                      rhythm=event.source.rhythm, density_hz=event.source.density_hz)
     return store_audio(library.cache, library.tool, "prepared_library", version, inputs, seed, produce)
 
 
